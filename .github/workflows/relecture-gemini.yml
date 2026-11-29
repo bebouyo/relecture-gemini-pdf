@@ -1,0 +1,107 @@
+name: Relecture Gemini des pages PDF
+
+# Lit, avec Gemini (clé GEMINI_API_KEY du dépôt, niveau sans frais), les pages listées dans relecture/pages.json.
+# Dépôt PUBLIC (minutes GitHub gratuites). Les réponses ne sont JAMAIS publiées en clair : chaque passage les
+# range dans un lot chiffré (AES + clé publique RSA) sur la branche « releves ». Seule la clé privée de
+# l'utilisatrice, qui n'est pas sur GitHub, les ouvre.
+on:
+  schedule:
+    - cron: '20 * * * *'
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: 'Durée du passage en minutes (15 par défaut, 100 au plus)'
+        default: '15'
+
+concurrency:
+  group: relecture-gemini
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  relire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - name: Clé présente ?
+        run: '[ -n "$GEMINI_API_KEY" ] || echo "::warning::Secret GEMINI_API_KEY absent : rien n est lu"'
+
+      - uses: actions/checkout@v5
+        if: env.GEMINI_API_KEY != ''
+
+      - name: Récupérer les lots déjà obtenus
+        if: env.GEMINI_API_KEY != ''
+        uses: actions/checkout@v5
+        with:
+          ref: releves
+          path: donnees
+
+      - uses: actions/setup-python@v6
+        if: env.GEMINI_API_KEY != ''
+        with:
+          python-version: '3.13'
+
+      - name: Installer les outils
+        if: env.GEMINI_API_KEY != ''
+        run: pip install "requests==2.*" "pymupdf==1.26.*"
+
+      - name: Relire les pages
+        if: env.GEMINI_API_KEY != ''
+        env:
+          MINUTES: ${{ github.event.inputs.minutes || '15' }}
+        run: python relecture/relire.py --donnees donnees --minutes "$MINUTES"
+
+      - name: Décider une relance
+        id: relance
+        if: always() && env.GEMINI_API_KEY != ''
+        run: |
+          python - <<'PY'
+          import json, os, datetime
+          from pathlib import Path
+          n = len(list(Path('donnees/resultats').glob('*.json')))
+          f = Path('donnees/etat.json')
+          e = json.loads(f.read_text(encoding='utf-8')) if f.exists() else {}
+          j = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=8)).strftime('%Y-%m-%d')
+          relances = e.setdefault('relances', {}).get(j, 0)
+          oui = n >= 30 and relances < 8
+          if oui:
+              e['relances'][j] = relances + 1
+              f.write_text(json.dumps(e, indent=1), encoding='utf-8')
+          print('pages lues ce passage %d, relances du jour %d -> relance : %s' % (n, relances, oui))
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as o:
+              o.write('relancer=%s\n' % ('oui' if oui else 'non'))
+          PY
+
+      - name: Chiffrer et ranger les réponses
+        if: always() && env.GEMINI_API_KEY != ''
+        working-directory: donnees
+        run: |
+          set -e
+          if ls resultats/*.json >/dev/null 2>&1; then
+            mkdir -p lots
+            lot="lot_$(date -u +%Y%m%d_%H%M%S)"
+            ls resultats | sed 's/$//' >> faites.txt
+            sort -u faites.txt -o faites.txt
+            tar -czf "../$lot.tar.gz" -C resultats .
+            openssl rand -hex 32 > ../cle.bin
+            openssl enc -aes-256-cbc -pbkdf2 -salt -in "../$lot.tar.gz" -out "lots/$lot.enc" -pass file:../cle.bin
+            openssl pkeyutl -encrypt -pubin -inkey ../cle_publique.pem -pkeyopt rsa_padding_mode:oaep -in ../cle.bin -out "lots/$lot.cle"
+            rm -rf resultats ../cle.bin "../$lot.tar.gz"
+          fi
+          git config user.name "relecture-gemini"
+          git config user.email "relecture-gemini@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && { echo "rien de nouveau"; exit 0; }
+          git commit -q -m "Relecture : lot chiffré, $(wc -l < faites.txt) pages lues"
+          git push -q
+
+      - name: Relancer un passage long
+        if: always() && steps.relance.outputs.relancer == 'oui'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run relecture-gemini.yml --repo "$GITHUB_REPOSITORY" --ref main -f minutes=90
