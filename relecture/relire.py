@@ -132,7 +132,7 @@ def main():
     print('pages : %d au total, %d déjà lues, %d à lire (%d difficiles)' % (len(pages), len(faites), len(reste), len(dures)),
           flush=True)
     q = Quotas(don / 'etat.json')
-    pdfs = {}; verrou_pdf = threading.Lock(); compteur = {'lues': 0, 'erreurs': 0}
+    pdfs = {}; verrou_pdf = threading.Lock(); compteur = {'lues': 0, 'erreurs': 0}; refus = {}
 
     def pdf_de(url):
         with verrou_pdf:
@@ -173,10 +173,18 @@ def main():
                 continue
             if code in (429, 503, 500):
                 remettre(p)
-                if code == 429 and ('day' in msg.lower() or 'quota' in msg.lower()):
-                    if modele not in q.hors:
-                        print('  %s : refus de Google (429) : %s' % (modele, msg), flush=True)
-                    q.hors.add(modele); return
+                if code == 429:
+                    # Google répond « quota » aussi pour une limite par minute : on patiente et on réessaie,
+                    # et on ne met le modèle de côté qu'après 6 refus de suite (vrai quota du jour atteint)
+                    refus[modele] = refus.get(modele, 0) + 1
+                    if refus[modele] >= 6:
+                        if modele not in q.hors:
+                            print('  %s : refus de Google (429) x6 : %s' % (modele, msg), flush=True)
+                        q.hors.add(modele); return
+                    q.rendre(modele)
+                    if time.time() + 65 > fin:
+                        return
+                    time.sleep(65); continue
                 q.rendre(modele)
                 pause = (300 if derriere else 90) if code == 503 else 60   # saturation passagère : on réessaie plus tard
                 if time.time() + pause > fin:
@@ -189,7 +197,7 @@ def main():
             (res / nom_fichier(p)).write_text(json.dumps({**p, 'modele': modele, 'lignes': lignes, 'usage': usage,
                                                           'lu_le': datetime.now(timezone.utc).isoformat(timespec='seconds')},
                                                          ensure_ascii=False), encoding='utf-8')
-            compteur['lues'] += 1
+            compteur['lues'] += 1; refus[modele] = 0
             if compteur['lues'] % 25 == 0:
                 q.sauver(); print('  %d pages lues' % compteur['lues'], flush=True)
 
