@@ -11,7 +11,7 @@
   "2026-11-25": 4,
   "2026-11-26": 8,
   "2026-11-27": 8,
-  "2026-11-28": 2
+  "2026-11-28": 3
  },
  "2026-11-26": {
   "gemini-3.8-flash": 20,
@@ -30,11 +30,11 @@
   "gemini-3.1-flash-lite": 785
  },
  "2026-11-28": {
-  "gemini-3.8-flash": 10,
-  "gemini-3.6-flash": 14,
-  "gemini-3.5-flash": 14,
-  "gemini-4-hydrogen": 16,
-  "gemini-3.5-flash-lite": 105,
-  "gemini-3.1-flash-lite": 119
+  "gemini-3.8-flash": 24,
+  "gemini-3.6-flash": 27,
+  "gemini-3.5-flash": 24,
+  "gemini-4-hydrogen": 31,
+  "gemini-3.5-flash-lite": 113,
+  "gemini-3.1-flash-lite": 139
  }
 }
