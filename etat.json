@@ -1,0 +1,40 @@
+{
+ "2026-11-25": {
+  "gemini-3.8-flash": 20,
+  "gemini-3.6-flash": 20,
+  "gemini-3.5-flash": 20,
+  "gemini-4-hydrogen": 20,
+  "gemini-3.5-flash-lite": 469,
+  "gemini-3.1-flash-lite": 500
+ },
+ "relances": {
+  "2026-11-25": 4,
+  "2026-11-26": 8,
+  "2026-11-27": 8,
+  "2026-11-28": 2
+ },
+ "2026-11-26": {
+  "gemini-3.8-flash": 20,
+  "gemini-3.6-flash": 20,
+  "gemini-3.5-flash": 20,
+  "gemini-4-hydrogen": 20,
+  "gemini-3.5-flash-lite": 500,
+  "gemini-3.1-flash-lite": 500
+ },
+ "2026-11-27": {
+  "gemini-3.8-flash": 47,
+  "gemini-3.6-flash": 43,
+  "gemini-3.5-flash": 45,
+  "gemini-4-hydrogen": 46,
+  "gemini-3.5-flash-lite": 646,
+  "gemini-3.1-flash-lite": 785
+ },
+ "2026-11-28": {
+  "gemini-3.8-flash": 10,
+  "gemini-3.6-flash": 14,
+  "gemini-3.5-flash": 14,
+  "gemini-4-hydrogen": 16,
+  "gemini-3.5-flash-lite": 105,
+  "gemini-3.1-flash-lite": 119
+ }
+}
