@@ -39,11 +39,11 @@
   "gemini-3.1-flash-lite": 627
  },
  "2026-11-29": {
-  "gemini-3.8-flash": 13,
-  "gemini-3.6-flash": 25,
-  "gemini-3.5-flash": 21,
-  "gemini-4-hydrogen": 13,
-  "gemini-3.5-flash-lite": 300,
-  "gemini-3.1-flash-lite": 175
+  "gemini-3.8-flash": 15,
+  "gemini-3.6-flash": 28,
+  "gemini-3.5-flash": 24,
+  "gemini-4-hydrogen": 14,
+  "gemini-3.5-flash-lite": 316,
+  "gemini-3.1-flash-lite": 192
  }
 }
