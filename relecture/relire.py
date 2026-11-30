@@ -30,8 +30,8 @@ MODELES = [
     ('gemini-3.6-flash', SANS_LIMITE, 5, True),
     ('gemini-3.5-flash', SANS_LIMITE, 5, True),
     ('gemini-4-hydrogen', SANS_LIMITE, 5, True),
-    ('gemini-3.5-flash-lite', SANS_LIMITE, 15, False),
-    ('gemini-3.1-flash-lite', SANS_LIMITE, 15, False),
+    ('gemini-3.5-flash-lite', SANS_LIMITE, 8, False),
+    ('gemini-3.1-flash-lite', SANS_LIMITE, 8, False),
 ]
 DIFFICILES = ('ligne sans nom', 'IFU du journal absent', 'page sans tableau', 'page en image', 'deux entreprises')
 CH = ['numero', 'nom', 'ifu', 'rccm', 'gerant', 'telephone', 'adresse', 'domaine', 'sous_domaine', 'statut', 'observations']
@@ -206,7 +206,7 @@ def main():
     with ThreadPoolExecutor(max_workers=40) as ex:
         for modele, par_jour, rpm, difficiles in MODELES:
             if q.reste(modele, par_jour) > 0:
-                for _ in range(3 if rpm <= 5 else 14):
+                for _ in range(3 if rpm <= 5 else 4):
                     ex.submit(travailleur, modele, par_jour, rpm, difficiles)
     q.sauver()
     total = len(faites | {f.name for f in res.glob('*.json')})
